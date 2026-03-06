@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Building AI-Ready Data | Blend360</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        /* ── Brand Tokens ─────────────────────────────── */
+        :root {
+            --blue:    #053057;   /* Washed Blue   */
+            --teal:    #00EDED;   /* Neon Turquoise */
+            --lteal:   #A2F3F3;   /* Light Turquoise */
+            --offwhite:#F4F3F0;   /* Off White     */
+            --white:   #FFFFFF;
+            --cgray:   #314550;   /* Cool Gray     */
+            --gray:    #1A1A1A;
+            --dgray:   #0B0D0E;   /* Dark Gray     */
+        }
+
+        /* ── Reset ────────────────────────────────────── */
+        *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 400;
+            background: #000;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* ── Progress bar ─────────────────────────────── */
+        #prog {
+            position: fixed;
+            top: 0; left: 0;
+            height: 2px;
+            background: var(--teal);
+            transition: width .45s ease;
+            z-index: 300;
+        }
+
+        /* ── Deck / slides ────────────────────────────── */
+        #deck { position: relative; width: 100vw; height: 100vh; }
+
+        .slide {
+            position: absolute;
+            inset: 0;
+            display: none;
+            flex-direction: column;
+            padding: 50px 70px 76px;
+        }
+        .slide.on { display: flex; }
+
+        /* ── Navigation ───────────────────────────────── */
+        #nav {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            z-index: 300;
+        }
+
+        .btn {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(255,255,255,.22);
+            background: rgba(255,255,255,.08);
+            color: var(--white);
+            cursor: pointer;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 15px;
+            display: flex; align-items: center; justify-content: center;
+            transition: background .2s, border-color .2s;
+            backdrop-filter: blur(8px);
+        }
+        .btn:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.5); }
+
+        #counter {
+            font-size: 10px;
+            letter-spacing: 2.5px;
+            color: rgba(255,255,255,.45);
+            min-width: 48px;
+            text-align: center;
+        }
+
+        /* ── Shared atoms ─────────────────────────────── */
+        /* Labels — light (on dark bg) */
+        .lbl {
+            font-size: 10px;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            color: var(--teal);
+        }
+        /* Labels — dark (on light bg) */
+        .lbl-dk {
+            font-size: 10px;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            color: var(--cgray);
+        }
+        /* Slide numbers */
+        .sn   { font-size: 10px; letter-spacing: 2px; color: rgba(255,255,255,.25); }
+        .sn-dk{ font-size: 10px; letter-spacing: 2px; color: rgba(5,48,87,.28); }
+
+        /* Top row */
+        .tr { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:28px; }
+
+        /* Thin accent line */
+        .rule { width:40px; height:1.5px; background:var(--teal); }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 1 — TITLE
+        ══════════════════════════════════════════════════ */
+        #s1 { background: var(--blue); justify-content: space-between; }
+
+        #s1 .brand { font-size: 12px; letter-spacing: 4px; color: var(--teal); text-transform: uppercase; }
+
+        #s1 .mid { flex:1; display:flex; flex-direction:column; justify-content:center; }
+
+        #s1 .eyebrow {
+            font-size: 11px;
+            letter-spacing: 4px;
+            color: var(--teal);
+            text-transform: uppercase;
+            margin-bottom: 22px;
+        }
+
+        #s1 h1 {
+            font-size: clamp(46px, 6.5vw, 78px);
+            color: var(--white);
+            line-height: 1.05;
+            font-weight: 400;
+            margin-bottom: 30px;
+            max-width: 680px;
+        }
+        #s1 h1 span { color: var(--teal); }
+
+        #s1 .sub {
+            font-size: clamp(14px, 1.6vw, 18px);
+            color: var(--lteal);
+            line-height: 1.7;
+            font-weight: 300;
+            max-width: 560px;
+        }
+
+        #s1 .bot { display:flex; justify-content:space-between; align-items:flex-end; }
+        #s1 .tag { font-size: 11px; color: rgba(255,255,255,.28); letter-spacing: 2px; font-style: italic; }
+        #s1 .wm  { font-size: 18px; letter-spacing: 2px; color: var(--white); }
+        #s1 .wm span { color: var(--teal); }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 2 — EXECUTIVE SUMMARY
+        ══════════════════════════════════════════════════ */
+        #s2 { background: var(--offwhite); }
+
+        #s2 h2 {
+            font-size: clamp(20px, 2.6vw, 34px);
+            color: var(--blue);
+            line-height: 1.25;
+            max-width: 800px;
+            margin-bottom: 40px;
+        }
+
+        .bullets { list-style:none; display:flex; flex-direction:column; gap:22px; }
+
+        .bi { display:flex; gap:20px; align-items:flex-start; }
+
+        .bn {
+            min-width: 28px; height: 28px;
+            border-radius: 50%;
+            background: var(--blue);
+            color: var(--teal);
+            display:flex; align-items:center; justify-content:center;
+            font-size: 11px;
+            flex-shrink: 0;
+            margin-top: 3px;
+        }
+
+        .bt {
+            font-size: clamp(13px, 1.4vw, 16px);
+            color: var(--cgray);
+            line-height: 1.75;
+            font-weight: 300;
+        }
+        /* Use color (blue) not weight to create hierarchy within body text */
+        .bt .hi { color: var(--blue); }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 3 — SITUATION
+        ══════════════════════════════════════════════════ */
+        #s3 { background: var(--blue); }
+
+        #s3 h2 {
+            font-size: clamp(20px, 2.5vw, 32px);
+            color: var(--white);
+            line-height: 1.25;
+            max-width: 800px;
+            margin-bottom: 34px;
+        }
+
+        .cg4 { display:grid; grid-template-columns:1fr 1fr; gap:18px; flex:1; }
+
+        .cc {
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(0,237,237,.14);
+            padding: 26px 28px;
+        }
+        .cc .rule { margin-bottom: 14px; }
+        .cc .ct {
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: var(--teal);
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+        .cc p {
+            font-size: clamp(12px, 1.2vw, 14px);
+            color: var(--offwhite);
+            line-height: 1.75;
+            font-weight: 300;
+        }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 4 — FOUR GAPS
+        ══════════════════════════════════════════════════ */
+        #s4 { background: var(--dgray); }
+
+        #s4 h2 {
+            font-size: clamp(20px, 2.5vw, 32px);
+            color: var(--white);
+            line-height: 1.25;
+            max-width: 760px;
+            margin-bottom: 34px;
+        }
+
+        .gg { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; flex:1; align-items:stretch; }
+
+        .gc {
+            border-top: 2px solid var(--teal);
+            background: rgba(255,255,255,.03);
+            padding: 28px 20px;
+            display:flex; flex-direction:column;
+        }
+        .gn { font-size: 44px; color: rgba(0,237,237,.12); line-height:1; margin-bottom:18px; }
+        .gnm { font-size: 15px; color: var(--teal); margin-bottom: 14px; }
+        .gd {
+            font-size: clamp(11px, 1.1vw, 13px);
+            color: rgba(244,243,240,.58);
+            line-height: 1.75;
+            font-weight: 300;
+        }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 5 — KEY QUESTION
+        ══════════════════════════════════════════════════ */
+        #s5 {
+            background: var(--blue);
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+        #s5 .s5h {
+            position: absolute;
+            top: 50px; left: 70px; right: 70px;
+            display: flex; justify-content: space-between;
+        }
+        #s5 .wrap { max-width: 660px; }
+        #s5 .qm { font-size: 96px; color: rgba(0,237,237,.1); line-height:1; margin-bottom:24px; font-weight:300; }
+        #s5 h2 {
+            font-size: clamp(22px, 3.2vw, 44px);
+            color: var(--white);
+            line-height: 1.3;
+            font-weight: 300;
+        }
+        #s5 h2 span { color: var(--teal); }
+        #s5 .st {
+            margin-top: 28px;
+            font-size: clamp(12px, 1.3vw, 15px);
+            color: rgba(162,243,243,.6);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 6 — ARCHITECTURE
+        ══════════════════════════════════════════════════ */
+        #s6 { background: var(--blue); }
+
+        #s6 h2 {
+            font-size: clamp(17px, 2.1vw, 27px);
+            color: var(--white);
+            line-height: 1.3;
+            max-width: 760px;
+            margin-bottom: 28px;
+        }
+
+        .arch { display:flex; flex-direction:column; gap:9px; flex:1; justify-content:center; }
+
+        .ar { display:grid; grid-template-columns:130px 1fr; gap:12px; align-items:center; }
+
+        .al {
+            font-size: 10px;
+            letter-spacing: 2.5px;
+            color: rgba(0,237,237,.6);
+            text-transform: uppercase;
+            text-align: right;
+        }
+
+        .ab {
+            border-radius: 2px;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+        }
+        .ab-t { font-size: 13px; color: var(--blue); white-space: nowrap; }
+        .ab-d { font-size: 11px; color: rgba(5,48,87,.52); font-weight:300; text-align:right; }
+
+        /* Layer fills — Light Turquoise + Neon Turquoise family */
+        .l1 { background: var(--lteal); }
+        .l2 { background: rgba(162,243,243,.82); }
+        .l3 { background: rgba(162,243,243,.64); }
+        .l4 { background: rgba(0,237,237,.44); }
+        .l5 { background: rgba(0,237,237,.65); }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 7 — SCALABLE INFRASTRUCTURE
+        ══════════════════════════════════════════════════ */
+        #s7 { background: var(--offwhite); }
+
+        #s7 h2 {
+            font-size: clamp(18px, 2.3vw, 30px);
+            color: var(--blue);
+            line-height: 1.25;
+            max-width: 740px;
+            margin-bottom: 34px;
+        }
+
+        .ig { display:grid; grid-template-columns:1fr 1fr; gap:16px; flex:1; }
+
+        .ic {
+            border: 1px solid rgba(5,48,87,.1);
+            border-left: 3px solid var(--blue);
+            padding: 22px 26px;
+            background: var(--white);
+        }
+        .ict { font-size: 13px; color: var(--blue); margin-bottom: 10px; }
+        .icb {
+            font-size: clamp(11px, 1.1vw, 13px);
+            color: var(--cgray);
+            line-height: 1.75;
+            font-weight: 300;
+        }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 8 — DATA QUALITY
+        ══════════════════════════════════════════════════ */
+        #s8 { background: var(--blue); }
+
+        #s8 h2 {
+            font-size: clamp(18px, 2.3vw, 30px);
+            color: var(--white);
+            line-height: 1.25;
+            max-width: 740px;
+            margin-bottom: 30px;
+        }
+
+        .qg { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; flex:1; }
+
+        .qc {
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(162,243,243,.16);
+            padding: 22px;
+            display:flex; flex-direction:column; gap:10px;
+        }
+        .qi {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            background: rgba(0,237,237,.09);
+            border: 1px solid rgba(0,237,237,.26);
+            display:flex; align-items:center; justify-content:center;
+            font-size: 13px;
+            color: var(--teal);
+        }
+        .qt { font-size: 13px; color: var(--teal); }
+        .qb {
+            font-size: clamp(11px, 1.05vw, 12.5px);
+            color: rgba(244,243,240,.6);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 9 — KNOWLEDGE LAYER
+        ══════════════════════════════════════════════════ */
+        #s9 { background: var(--dgray); }
+
+        #s9 h2 {
+            font-size: clamp(18px, 2.3vw, 30px);
+            color: var(--white);
+            line-height: 1.25;
+            max-width: 740px;
+            margin-bottom: 30px;
+        }
+
+        .kl { display:grid; grid-template-columns:1.1fr 1fr; gap:40px; flex:1; }
+
+        .ki-list { display:flex; flex-direction:column; gap:18px; justify-content:center; }
+
+        .ki { display:flex; gap:16px; align-items:flex-start; }
+
+        .kdot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            background: var(--teal);
+            margin-top: 5px;
+            flex-shrink: 0;
+        }
+
+        .kt { font-size: 13px; color: var(--teal); margin-bottom: 5px; }
+        .kd {
+            font-size: clamp(11px, 1.1vw, 12.5px);
+            color: rgba(244,243,240,.58);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        .rag-panel { display:flex; flex-direction:column; justify-content:center; align-items:center; }
+        .rag-wrap  { width:100%; max-width:270px; }
+
+        .rb {
+            background: rgba(255,255,255,.05);
+            border: 1px solid rgba(0,237,237,.17);
+            padding: 12px 16px;
+            font-size: 12px;
+            color: var(--offwhite);
+            text-align: center;
+            font-weight: 300;
+            line-height: 1.45;
+        }
+        .rb.hi {
+            background: rgba(0,237,237,.1);
+            border-color: rgba(0,237,237,.42);
+            color: var(--white);
+        }
+        .ra { text-align:center; color:var(--teal); font-size:16px; padding:6px 0; opacity:.65; }
+        .rb small { font-size: 10px; opacity:.65; display:block; }
+
+
+        /* ══════════════════════════════════════════════════
+           SLIDE 10 — BLEND APPROACH
+        ══════════════════════════════════════════════════ */
+        #s10 { background: var(--blue); }
+
+        #s10 h2 {
+            font-size: clamp(18px, 2.2vw, 28px);
+            color: var(--white);
+            line-height: 1.25;
+            max-width: 740px;
+            margin-bottom: 30px;
+        }
+
+        .apl { display:grid; grid-template-columns:1.2fr 1fr; gap:36px; flex:1; }
+
+        .steps { display:flex; flex-direction:column; gap:18px; justify-content:center; }
+
+        .step { display:flex; gap:18px; align-items:flex-start; }
+
+        .sn2 {
+            width: 26px; height: 26px;
+            border: 1.5px solid var(--teal);
+            color: var(--teal);
+            border-radius: 50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size: 11px; flex-shrink:0; margin-top:1px;
+        }
+
+        .st2 { font-size: 13px; color: var(--offwhite); margin-bottom: 5px; }
+        .sd  {
+            font-size: clamp(11px, 1.1vw, 12.5px);
+            color: rgba(244,243,240,.5);
+            line-height: 1.7;
+            font-weight: 300;
+        }
+
+        .cta {
+            background: rgba(0,237,237,.07);
+            border: 1px solid rgba(0,237,237,.2);
+            padding: 32px 28px;
+            display:flex; flex-direction:column; justify-content:center; gap:22px;
+        }
+        .cta-h { font-size: clamp(15px, 1.6vw, 18px); color: var(--white); line-height:1.55; }
+        .cta-h span { color: var(--teal); }
+        .cta-t { font-size: 11px; letter-spacing: 2px; color: rgba(162,243,243,.45); font-style:italic; font-weight:300; }
+        .cta-c { font-size: 11px; color: rgba(255,255,255,.32); letter-spacing:1px; font-weight:300; }
+    </style>
+</head>
+<body>
+
+<div id="prog"></div>
+
+<div id="deck">
+
+    <!-- ════════════════════════════════════════
+         SLIDE 1 — TITLE
+    ════════════════════════════════════════ -->
+    <div class="slide on" id="s1">
+        <div class="tr">
+            <div class="brand">Blend360</div>
+            <div class="sn">01 / 10</div>
+        </div>
+        <div class="mid">
+            <div class="eyebrow">Point of View · AI &amp; Data</div>
+            <div class="rule" style="margin-bottom:28px"></div>
+            <h1>Building <span>AI-Ready</span> Data</h1>
+            <p class="sub">Why the next wave of enterprise AI requires data products designed for machine consumption — and how to architect the systems that deliver it.</p>
+        </div>
+        <div class="bot">
+            <div class="tag">"We blend in so you stand out."</div>
+            <div class="wm">blend<span>360</span></div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 2 — EXECUTIVE SUMMARY
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s2">
+        <div class="tr">
+            <div class="lbl-dk">Executive Summary</div>
+            <div class="sn-dk">02 / 10</div>
+        </div>
+        <h2>The Legacy Data Stack Can't Keep Up With What AI Demands</h2>
+        <ul class="bullets">
+            <li class="bi">
+                <div class="bn">1</div>
+                <p class="bt">Enterprise data architectures were built to answer <span class="hi">human questions</span>. AI asks different ones — at a different speed, with different requirements — and the legacy stack was never designed to keep up.</p>
+            </li>
+            <li class="bi">
+                <div class="bn">2</div>
+                <p class="bt">Four structural gaps stand between where most enterprises are today and where they need to be: <span class="hi">latency, discoverability, semantic richness, and scale &amp; contractibility</span>.</p>
+            </li>
+            <li class="bi">
+                <div class="bn">3</div>
+                <p class="bt">The shift required: from <span class="hi">data infrastructure for human consumption</span> to <span class="hi">data products for machine consumption</span>. The next generation must be designed as machine-operable contracts, not just human-readable datasets.</p>
+            </li>
+        </ul>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 3 — SITUATION
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s3">
+        <div class="tr">
+            <div class="lbl">Situation</div>
+            <div class="sn">03 / 10</div>
+        </div>
+        <h2>Enterprise Data Was Built to Answer Human Questions. AI Asks Different Ones.</h2>
+        <div class="cg4">
+            <div class="cc">
+                <div class="rule"></div>
+                <div class="ct">The Current State</div>
+                <p>Most enterprise data stacks were architected in the 2010s — optimized for BI dashboards, SQL queries, and human analysts pulling structured reports. They answered the questions people knew to ask.</p>
+            </div>
+            <div class="cc">
+                <div class="rule"></div>
+                <div class="ct">The AI Reality</div>
+                <p>AI and agentic systems don't query data — they consume it continuously, at machine speed, across unstructured and structured sources simultaneously. The requirements are fundamentally different.</p>
+            </div>
+            <div class="cc">
+                <div class="rule"></div>
+                <div class="ct">The Enterprise Gap</div>
+                <p>The majority of Fortune 500 companies have active AI programs, yet a fraction report that their data infrastructure is ready to support production AI systems at scale. Investment is outpacing readiness.</p>
+            </div>
+            <div class="cc">
+                <div class="rule"></div>
+                <div class="ct">The Stakes</div>
+                <p>Organizations that solve the data readiness problem first will hold a structural AI advantage. The window to establish that lead is compressing as AI capabilities accelerate.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 4 — FOUR GAPS
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s4">
+        <div class="tr">
+            <div class="lbl">Complication</div>
+            <div class="sn">04 / 10</div>
+        </div>
+        <h2>Four Structural Gaps Are Blocking Enterprise AI at Scale</h2>
+        <div class="gg">
+            <div class="gc">
+                <div class="gn">01</div>
+                <div class="gnm">Latency</div>
+                <p class="gd">AI systems require near-real-time data. Legacy batch pipelines introduce delays that make AI outputs stale before they are acted on. In agentic workflows, tolerance for latency is effectively zero.</p>
+            </div>
+            <div class="gc">
+                <div class="gn">02</div>
+                <div class="gnm">Discoverability</div>
+                <p class="gd">AI agents can't consume data they can't find. Without rich metadata, lineage, and cataloging, AI systems navigate in the dark — guessing at what data means rather than knowing.</p>
+            </div>
+            <div class="gc">
+                <div class="gn">03</div>
+                <div class="gnm">Semantic Richness</div>
+                <p class="gd">Raw data lacks business context. AI needs semantic layers — ontologies, embeddings, knowledge graphs — to understand what data means. Without this, AI produces technically correct but meaningless outputs.</p>
+            </div>
+            <div class="gc">
+                <div class="gn">04</div>
+                <div class="gnm">Scale &amp; Contractibility</div>
+                <p class="gd">AI demands are dynamic and unpredictable. Rigid, monolithic data systems can't flex. Enterprises need elastic infrastructure with clear data contracts AI can rely on programmatically.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 5 — KEY QUESTION
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s5">
+        <div class="s5h">
+            <div class="lbl">The Central Question</div>
+            <div class="sn">05 / 10</div>
+        </div>
+        <div class="wrap">
+            <div class="qm">?</div>
+            <h2>How do you build a data foundation that <span>AI can actually operate</span> — reliably, at scale, and in production?</h2>
+            <p class="st">The answer isn't a tool. It's an architecture decision — and a strategic one that determines how much of your AI investment actually reaches production.</p>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 6 — ARCHITECTURE
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s6">
+        <div class="tr">
+            <div class="lbl">The Architecture Answer</div>
+            <div class="sn">06 / 10</div>
+        </div>
+        <h2>AI-Ready Data Requires a Purpose-Built, Layered Architecture — Designed for Machines, Not Reports</h2>
+        <div class="arch">
+            <div class="ar">
+                <div class="al">Ingestion</div>
+                <div class="ab l1">
+                    <span class="ab-t">Data Ingestion &amp; Streaming Layer</span>
+                    <span class="ab-d">Kafka · Kinesis · Pub/Sub · Real-time event pipelines</span>
+                </div>
+            </div>
+            <div class="ar">
+                <div class="al">Storage</div>
+                <div class="ab l2">
+                    <span class="ab-t">Distributed Storage &amp; Lakehouse</span>
+                    <span class="ab-d">Data lakes · Lakehouses · Object storage · Separated compute</span>
+                </div>
+            </div>
+            <div class="ar">
+                <div class="al">Quality</div>
+                <div class="ab l3">
+                    <span class="ab-t">Data Quality &amp; Governance Layer</span>
+                    <span class="ab-d">Contracts · Lineage · Cataloging · Validation · Observability</span>
+                </div>
+            </div>
+            <div class="ar">
+                <div class="al">Context</div>
+                <div class="ab l4">
+                    <span class="ab-t">Context &amp; Knowledge Layer</span>
+                    <span class="ab-d">Vector DBs · RAG · Knowledge graphs · Semantic models · Memory</span>
+                </div>
+            </div>
+            <div class="ar">
+                <div class="al">Serving</div>
+                <div class="ab l5">
+                    <span class="ab-t">AI Serving &amp; Feature Store</span>
+                    <span class="ab-d">Feature stores · Model registries · API contracts · Agent interfaces</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 7 — SCALABLE INFRASTRUCTURE
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s7">
+        <div class="tr">
+            <div class="lbl-dk">Infrastructure Principle</div>
+            <div class="sn-dk">07 / 10</div>
+        </div>
+        <h2>Distributed, Elastic Infrastructure Is the Non-Negotiable Foundation AI Demands</h2>
+        <div class="ig">
+            <div class="ic">
+                <div class="ict">Distributed Storage First</div>
+                <p class="icb">Use data lakes, lakehouses, and object storage to eliminate the bottlenecks of centralized systems. AI needs data accessible from multiple compute contexts simultaneously — monolithic storage is a chokepoint.</p>
+            </div>
+            <div class="ic">
+                <div class="ict">Elastic Compute by Design</div>
+                <p class="icb">Training runs, batch inference, and real-time serving have wildly different compute profiles. Infrastructure must scale up and down dynamically — right-sized for the workload, not provisioned for peak.</p>
+            </div>
+            <div class="ic">
+                <div class="ict">Separated Storage and Compute</div>
+                <p class="icb">Decoupling storage and compute layers gives you the flexibility to evolve each independently. It eliminates resource contention between training, transformation, and serving workloads running in parallel.</p>
+            </div>
+            <div class="ic">
+                <div class="ict">Horizontal Scale by Default</div>
+                <p class="icb">Design data systems to scale out across nodes, not up into larger single machines. This enables linear scaling as AI workloads grow — and removes the cliff edge of vertical scaling limits.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 8 — DATA QUALITY
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s8">
+        <div class="tr">
+            <div class="lbl">Data Quality &amp; Governance</div>
+            <div class="sn">08 / 10</div>
+        </div>
+        <h2>Trustworthy Data Is Not Optional — It's the Minimum Viable Condition for AI</h2>
+        <div class="qg">
+            <div class="qc">
+                <div class="qi">✓</div>
+                <div class="qt">Clean Data</div>
+                <p class="qb">AI amplifies data quality issues at scale. Automated validation, schema enforcement, and anomaly detection must run continuously — not as a pre-project exercise.</p>
+            </div>
+            <div class="qc">
+                <div class="qi">◎</div>
+                <div class="qt">Trusted Lineage</div>
+                <p class="qb">AI systems need to know where data comes from and how it was transformed. Full lineage is the audit trail that makes AI outputs explainable and defensible.</p>
+            </div>
+            <div class="qc">
+                <div class="qi">⊞</div>
+                <div class="qt">Discoverable Catalog</div>
+                <p class="qb">Data that isn't cataloged doesn't exist for AI. A rich, queryable catalog with semantic metadata lets AI agents find and consume the right data without human orchestration.</p>
+            </div>
+            <div class="qc">
+                <div class="qi">⟳</div>
+                <div class="qt">Data Contracts</div>
+                <p class="qb">Treat data as a product with a contract. Producers commit to schema, quality SLAs, and freshness. AI systems rely on those commitments programmatically.</p>
+            </div>
+            <div class="qc">
+                <div class="qi">◈</div>
+                <div class="qt">Observability</div>
+                <p class="qb">Data pipelines fail silently. Instrumented monitoring across ingestion, transformation, and serving catches quality degradation before it reaches AI outputs or agent decisions.</p>
+            </div>
+            <div class="qc">
+                <div class="qi">△</div>
+                <div class="qt">Governance at Scale</div>
+                <p class="qb">AI access to enterprise data requires automated policy enforcement — not manual approvals. Role-based controls and privacy compliance must be embedded in the platform itself.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 9 — KNOWLEDGE LAYER
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s9">
+        <div class="tr">
+            <div class="lbl">The Knowledge Layer</div>
+            <div class="sn">09 / 10</div>
+        </div>
+        <h2>The Knowledge Layer Is What Transforms Raw Data Into AI Intelligence</h2>
+        <div class="kl">
+            <div class="ki-list">
+                <div class="ki">
+                    <div class="kdot"></div>
+                    <div>
+                        <div class="kt">Vector Databases &amp; Embeddings</div>
+                        <p class="kd">Convert unstructured content — documents, conversations, code — into mathematical representations AI can search and reason over. The foundation of semantic retrieval at enterprise scale.</p>
+                    </div>
+                </div>
+                <div class="ki">
+                    <div class="kdot"></div>
+                    <div>
+                        <div class="kt">Retrieval-Augmented Generation (RAG)</div>
+                        <p class="kd">Ground AI outputs in your actual enterprise data. RAG allows models to retrieve relevant, current information rather than relying on static training data — making outputs accurate and contextual.</p>
+                    </div>
+                </div>
+                <div class="ki">
+                    <div class="kdot"></div>
+                    <div>
+                        <div class="kt">Knowledge Graphs &amp; Semantic Models</div>
+                        <p class="kd">Encode how your business concepts relate to each other. AI systems use relational context to reason beyond individual data points and produce domain-accurate outputs.</p>
+                    </div>
+                </div>
+                <div class="ki">
+                    <div class="kdot"></div>
+                    <div>
+                        <div class="kt">Memory &amp; Retrieval Systems</div>
+                        <p class="kd">Agentic AI systems need persistent memory — the ability to recall prior context, decisions, and outcomes across interactions. Memory is what makes agents coherent, not just capable.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="rag-panel">
+                <div class="rag-wrap">
+                    <div class="rb">User Query / Agent Task</div>
+                    <div class="ra">↓</div>
+                    <div class="rb hi">Retrieval Layer<small>Vector search · Knowledge graph</small></div>
+                    <div class="ra">↓</div>
+                    <div class="rb">Relevant Context Retrieved</div>
+                    <div class="ra">↓</div>
+                    <div class="rb hi">LLM / AI Model<small>Grounded in your data</small></div>
+                    <div class="ra">↓</div>
+                    <div class="rb">Accurate, Contextual Output</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════
+         SLIDE 10 — BLEND APPROACH
+    ════════════════════════════════════════ -->
+    <div class="slide" id="s10">
+        <div class="tr">
+            <div class="lbl">The Blend360 Approach</div>
+            <div class="sn">10 / 10</div>
+        </div>
+        <h2>The Gap Between Data Infrastructure and AI Value Is Exactly Where Blend360 Operates</h2>
+        <div class="apl">
+            <div class="steps">
+                <div class="step">
+                    <div class="sn2">1</div>
+                    <div>
+                        <div class="st2">Assess &amp; Diagnose</div>
+                        <p class="sd">We map your current data architecture against AI readiness across all five layers — identifying the specific gaps blocking your AI programs from scaling.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="sn2">2</div>
+                    <div>
+                        <div class="st2">Design the Target Architecture</div>
+                        <p class="sd">We co-create a data architecture blueprint built around your AI use cases — designed for the agents, models, and workflows you're actually deploying, not a generic framework.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="sn2">3</div>
+                    <div>
+                        <div class="st2">Build &amp; Implement</div>
+                        <p class="sd">Our teams of data engineers, AI specialists, and architects build alongside yours — embedding capability while delivering production-ready infrastructure on your timeline.</p>
+                    </div>
+                </div>
+                <div class="step">
+                    <div class="sn2">4</div>
+                    <div>
+                        <div class="st2">Operationalize &amp; Scale</div>
+                        <p class="sd">We instrument your data platform for ongoing observability, governance, and AI performance — so your investment compounds as your AI programs grow.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="cta">
+                <p class="cta-h">Your data is the <span>competitive moat</span>. We help you make it AI-ready before your window closes.</p>
+                <p class="cta-t">"We blend in so you stand out."</p>
+                <p class="cta-c">Marketing@Blend360.com</p>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /#deck -->
+
+<!-- Navigation -->
+<div id="nav">
+    <button class="btn" onclick="go(cur-1)">&#8592;</button>
+    <span id="counter">1 / 10</span>
+    <button class="btn" onclick="go(cur+1)">&#8594;</button>
+</div>
+
+<script>
+    let cur = 0;
+    const slides = document.querySelectorAll('.slide');
+    const N = slides.length;
+    const prog = document.getElementById('prog');
+    const ctr  = document.getElementById('counter');
+
+    function go(n) {
+        slides[cur].classList.remove('on');
+        cur = ((n % N) + N) % N;
+        slides[cur].classList.add('on');
+        prog.style.width = ((cur + 1) / N * 100) + '%';
+        ctr.textContent  = (cur + 1) + ' / ' + N;
+    }
+
+    document.addEventListener('keydown', e => {
+        if ([' ','ArrowRight','ArrowDown'].includes(e.key))  { e.preventDefault(); go(cur + 1); }
+        if (['ArrowLeft','ArrowUp'].includes(e.key))         { e.preventDefault(); go(cur - 1); }
+    });
+
+    // Set initial progress
+    prog.style.width = (1 / N * 100) + '%';
+</script>
+
+</body>
+</html>
